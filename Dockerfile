@@ -18,7 +18,7 @@ RUN apk add --no-cache curl
 LABEL org.opencontainers.image.title="YouTube Transcript API"
 LABEL org.opencontainers.image.description="FastAPI service with MCP integration to fetch YouTube video transcripts with metadata and caching"
 LABEL org.opencontainers.image.version="1.0.0"
-LABEL org.opencontainers.image.source="https://github.com/nchekwa/youtube-api-mcp"
+LABEL org.opencontainers.image.source="https://github.com/jimjinn/youtube-api-mcp"
 
 # Healthcheck using /api/v1/health endpoint
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

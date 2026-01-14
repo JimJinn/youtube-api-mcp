@@ -4,7 +4,7 @@ from app.services.cache_service import CacheService
 from app.services.youtube_service import YouTubeService
 from app.middleware.auth import verify_api_key, API_KEYS
 from slowapi import Limiter
-
+from app.config import settings
 
 def _extract_basic_metadata(metadata: dict) -> dict:
     """Extract basic fields from full metadata."""
@@ -27,7 +27,7 @@ router = APIRouter(
     dependencies=_router_dependencies
 )
 cache_service = CacheService()
-youtube_service = YouTubeService()
+youtube_service = YouTubeService(settings)
 
 
 # IMPORTANT: /raw endpoint must be defined BEFORE /{video_id:path} endpoint

@@ -1,4 +1,5 @@
 from pathlib import Path
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Get app directory (where config.py is located)
@@ -11,7 +12,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=str(APP_DIR / ".env"),
         env_file_encoding="utf-8",
-        env_prefix="_APP_",
+        # env_prefix="_APP_",
         case_sensitive=False,
         extra="ignore"
     )
@@ -35,6 +36,10 @@ class Settings(BaseSettings):
     # System
     APP_LOG_LEVEL: str = "INFO"
     APP_PORT: int = 8000
+
+    APP_TRANSCRIPT_LANGS: str = Field(default="en,en-US,en-GB")
+    APP_FORCE_ENGLISH: bool = Field(default=True)
+    APP_FORCE_ENGLISH_TARGET: str = Field(default="en")  # optional, keep simple
 
 
 settings = Settings()

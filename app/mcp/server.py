@@ -4,9 +4,10 @@ from starlette.middleware import Middleware
 from app.middleware.auth import MCPAPIKeyMiddleware, build_mcp_middleware_from_settings
 from app.services.youtube_service import YouTubeService
 from app.services.cache_service import CacheService
+from app.config import settings
 
 # Initialize services
-youtube_service = YouTubeService()
+youtube_service = YouTubeService(settings)
 cache_service = CacheService()
 
 

@@ -17,9 +17,9 @@ except ImportError:
 class YouTubeService:
     """Service for fetching YouTube video transcripts and metadata."""
 
-    def __init__(self):
-        """Initialize YouTube service."""
+    def __init__(self, settings):
         self.api = YouTubeTranscriptApi()
+        self.settings = settings
 
     def get_video_id(self, url_or_id: str) -> str:
         """
@@ -94,18 +94,94 @@ class YouTubeService:
 
         for attempt in range(1, attempts + 1):
             try:
+                # transcript_data = self.api.list(video_id)
+
+                # available = [t for t in transcript_data if not t.is_generated]
+                # if not available:
+                #     available = list(transcript_data)
+
+                # if not available:
+                #     raise ValueError(f"No transcript found for video {video_id}")
+
+                # first_transcript = available[0]
+                # transcript_list = first_transcript.fetch()
+                # language = first_transcript.language_code
+
+
                 transcript_data = self.api.list(video_id)
 
-                available = [t for t in transcript_data if not t.is_generated]
-                if not available:
-                    available = list(transcript_data)
+                # Parse preferred languages from settings
+                langs = [
+                    x.strip()
+                    for x in self.settings.APP_TRANSCRIPT_LANGS.split(",")
+                    if x.strip()
+                ]
 
-                if not available:
-                    raise ValueError(f"No transcript found for video {video_id}")
+                # 1) Prefer HUMAN transcripts in preferred languages
+                preferred = [
+                    t for t in transcript_data
+                    if t.language_code in langs and not t.is_generated
+                ]
 
-                first_transcript = available[0]
-                transcript_list = first_transcript.fetch()
-                language = first_transcript.language_code
+                # 2) If none, accept GENERATED transcripts in preferred languages
+                if not preferred:
+                    preferred = [
+                        t for t in transcript_data
+                        if t.language_code in langs
+                    ]
+
+                # 3) If still none, optionally translate to English
+                if not preferred:
+                    if self.settings.APP_FORCE_ENGLISH:
+                        # Choose best available transcript (human > generated)
+                        candidates = [t for t in transcript_data if not t.is_generated] or list(transcript_data)
+                        if not candidates:
+                            raise ValueError(f"No transcript found for video {video_id}")
+
+                        src = candidates[0]
+
+                        if not getattr(src, "is_translatable", False):
+                            raise ValueError(f"Transcript not translatable for video {video_id}")
+
+                        translated = src.translate(self.settings.APP_FORCE_ENGLISH_TARGET)
+                        fetched = translated.fetch()  # list[dict]
+
+                        transcript_text = " ".join(e.get("text", "") for e in fetched).strip()
+                        metadata = self._get_video_metadata(video_id)
+
+                        return {
+                            "video_id": video_id,
+                            "transcript": transcript_text,
+                            "language": self.settings.APP_FORCE_ENGLISH_TARGET,
+                            "cached": False,
+                            "cached_at": None,
+                            "metadata": metadata
+                        }
+
+                    # FORCE_ENGLISH disabled → fall back to original behaviour
+                    available = [t for t in transcript_data if not t.is_generated] or list(transcript_data)
+                    if not available:
+                        raise ValueError(f"No transcript found for video {video_id}")
+                    chosen = available[0]
+
+                else:
+                    chosen = preferred[0]
+
+                transcript_list = chosen.fetch()
+                language = chosen.language_code
+
+
+
+
+
+
+
+
+
+
+
+
+
 
                 transcript_text = " ".join([entry.text for entry in transcript_list])
 
